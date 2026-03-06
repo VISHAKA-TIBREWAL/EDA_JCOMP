@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="theme-color" content="#0f0f11"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<title>Flow — Behavioral Task Companion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg:#0f0f11;--surface:#17171a;--surface2:#1e1e22;--surface3:#242428;
+    --border:#2a2a2f;--border2:#35353c;--text:#e8e8ec;--text-dim:#7a7a85;--text-muted:#3d3d45;
+    --accent:#c8f5a0;--accent-dim:rgba(200,245,160,0.10);
+    --warn:#f5c880;--warn-dim:rgba(245,200,128,0.10);
+    --danger:#f5a0a0;--danger-dim:rgba(245,160,160,0.10);
+    --blue:#a0c8f5;--blue-dim:rgba(160,200,245,0.10);
+    --radius:16px;--radius-sm:10px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;overflow:hidden}
+  #app{height:100dvh;display:flex;flex-direction:column;max-width:430px;margin:0 auto;overflow:hidden}
+
+  .header{padding:52px 24px 14px;flex-shrink:0}
+  .header-top{display:flex;justify-content:space-between;align-items:center}
+  .wordmark{font-size:22px;font-weight:700;letter-spacing:-0.5px}
+  .wordmark span{color:var(--accent)}
+  .ins-pill{background:var(--accent-dim);border:1px solid rgba(200,245,160,0.2);color:var(--accent);font-family:'DM Mono',monospace;font-size:10px;padding:4px 10px;border-radius:20px;letter-spacing:0.5px;cursor:pointer}
+  .dateline{margin-top:6px;font-family:'DM Mono',monospace;font-size:11px;color:var(--text-dim);letter-spacing:0.5px}
+
+  .mstrip{padding:10px 24px;display:flex;gap:10px;flex-shrink:0;overflow-x:auto;scrollbar-width:none}
+  .mstrip::-webkit-scrollbar{display:none}
+  .mc{flex-shrink:0;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 14px;min-width:86px}
+  .mc .ml{font-family:'DM Mono',monospace;font-size:9px;color:var(--text-dim);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px}
+  .mc .mv{font-size:18px;font-weight:700;line-height:1}
+  .mc .ms{font-family:'DM Mono',monospace;font-size:9px;color:var(--text-muted);margin-top:2px}
+  .good{color:var(--accent)}.warn{color:var(--warn)}.bad{color:var(--danger)}.blue{color:var(--blue)}
+
+  .tabs{display:flex;padding:0 24px;gap:2px;flex-shrink:0;border-bottom:1px solid var(--border)}
+  .tab{flex:1;padding:10px 4px;text-align:center;font-size:11px;font-weight:600;color:var(--text-dim);cursor:pointer;border-bottom:2px solid transparent;transition:all 0.2s;letter-spacing:0.3px}
+  .tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+  .scroll{flex:1;overflow-y:auto;padding:14px 24px 120px;scrollbar-width:none}
+  .scroll::-webkit-scrollbar{display:none}
+
+  .slabel{font-family:'DM Mono',monospace;font-size:10px;color:var(--text-muted);letter-spacing:1.5px;text-transform:uppercase;margin:18px 0 10px}
+  .slabel:first-child{margin-top:4px}
+
+  /* TASK CARD */
+  .tcard{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:15px;margin-bottom:10px;position:relative;overflow:hidden;cursor:pointer;transition:border-color 0.2s;animation:su 0.22s ease}
+  .tcard::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px}
+  .tcard.pid::before{background:var(--warn)}
+  .tcard.pdpr::before{background:var(--danger)}
+  .tcard.prum::before{background:var(--blue)}
+  .tcard.pok::before{background:var(--accent)}
+  .tcard.done{opacity:0.42}
+  .tcard.done .ttitle{text-decoration:line-through}
+  .ttop{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .ttitle{font-size:14px;font-weight:600;line-height:1.35;flex:1}
+  .tcheck{width:22px;height:22px;flex-shrink:0;border-radius:50%;border:1.5px solid var(--border2);display:flex;align-items:center;justify-content:center;transition:all 0.2s}
+  .tcheck.on{background:var(--accent);border-color:var(--accent)}
+  .tcheck svg{width:11px;height:11px;stroke:#0f0f11;stroke-width:2.5;fill:none;opacity:0;transition:opacity 0.15s}
+  .tcheck.on svg{opacity:1}
+  .tmeta{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+  .b{font-family:'DM Mono',monospace;font-size:9px;padding:3px 7px;border-radius:6px}
+  .bdl{background:var(--danger-dim);color:var(--danger)}
+  .bdl.soon{background:rgba(245,160,160,0.22)}
+  .bdl.safe{background:var(--accent-dim);color:var(--accent)}
+  .bimp{background:var(--warn-dim);color:var(--warn)}
+  .beff{background:var(--blue-dim);color:var(--blue)}
+  .bst{background:var(--accent-dim);color:var(--accent)}
+
+  /* TIMELINE */
+  .tlw{margin-top:11px}
+  .tll{display:flex;justify-content:space-between;font-family:'DM Mono',monospace;font-size:9px;color:var(--text-muted);margin-bottom:5px}
+  .tlt{height:5px;background:var(--surface2);border-radius:4px;position:relative;overflow:visible}
+  .tlf{height:100%;border-radius:4px;transition:width 0.5s;position:relative}
+  .tlf.safe{background:var(--accent)}.tlf.moderate{background:var(--warn)}.tlf.pressure{background:var(--danger)}
+  .tld{position:absolute;right:-5px;top:-3.5px;width:12px;height:12px;border-radius:50%;border:2px solid var(--bg)}
+  .tld.safe{background:var(--accent)}.tld.moderate{background:var(--warn)}.tld.pressure{background:var(--danger)}
+
+  /* NUDGE */
+  .nudge{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:11px 13px;margin-top:11px}
+  .nhead{display:flex;align-items:center;gap:7px;margin-bottom:5px}
+  .ntype{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:1px;text-transform:uppercase}
+  .ntext{font-size:11px;color:var(--text-dim);line-height:1.55}
+
+  /* FAB */
+  .fab{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:var(--accent);color:#0f0f11;border:none;border-radius:50px;padding:14px 28px;font-family:'Syne',sans-serif;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:8px;box-shadow:0 8px 28px rgba(200,245,160,0.22);transition:all 0.2s;z-index:100;max-width:380px;width:calc(100% - 48px);justify-content:center}
+  .fab:active{transform:translateX(-50%) scale(0.97)}
+
+  /* OVERLAY */
+  .ov{position:fixed;inset:0;background:rgba(0,0,0,0.72);backdrop-filter:blur(5px);z-index:200;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity 0.22s}
+  .ov.open{opacity:1;pointer-events:all}
+  .modal{background:var(--surface);border-radius:24px 24px 0 0;padding:20px 22px 36px;width:100%;max-width:430px;transform:translateY(100%);transition:transform 0.32s cubic-bezier(0.34,1.4,0.64,1);border-top:1px solid var(--border);max-height:92dvh;overflow-y:auto;scrollbar-width:none}
+  .modal::-webkit-scrollbar{display:none}
+  .ov.open .modal{transform:translateY(0)}
+  .mhandle{width:36px;height:4px;background:var(--border2);border-radius:2px;margin:0 auto 18px}
+  .mtitle{font-size:17px;font-weight:700;margin-bottom:3px}
+  .msub{font-family:'DM Mono',monospace;font-size:10px;color:var(--text-dim);margin-bottom:20px}
+
+  /* FORM */
+  .fg{margin-bottom:16px}
+  .fl{font-family:'DM Mono',monospace;font-size:10px;color:var(--text-dim);letter-spacing:1px;text-transform:uppercase;margin-bottom:7px;display:block}
+  .fi{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:11px 13px;color:var(--text);font-family:'Syne',sans-serif;font-size:13px;outline:none;transition:border-color 0.2s}
+  .fi:focus{border-color:var(--accent)}
+  .fi::placeholder{color:var(--text-muted)}
+  .sr{display:flex;align-items:center;gap:12px}
+  .sr input[type=range]{flex:1;-webkit-appearance:none;height:4px;background:var(--surface2);border-radius:4px;outline:none;cursor:pointer}
+  .sr input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--accent);border:2px solid var(--bg)}
+  .sv{font-family:'DM Mono',monospace;font-size:14px;font-weight:500;color:var(--accent);min-width:18px;text-align:right}
+  .sg{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .so{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:9px 10px;font-size:12px;color:var(--text-dim);cursor:pointer;text-align:center;transition:all 0.18s}
+  .so.on{background:var(--accent-dim);border-color:rgba(200,245,160,0.35);color:var(--accent)}
+  .btn-main{width:100%;background:var(--accent);color:#0f0f11;border:none;border-radius:var(--radius-sm);padding:13px;font-family:'Syne',sans-serif;font-size:14px;font-weight:700;cursor:pointer;margin-top:6px;transition:opacity 0.2s}
+  .btn-main:hover{opacity:0.9}
+
+  /* DETAIL */
+  .dtitle{font-size:19px;font-weight:700;margin-bottom:16px;line-height:1.3}
+  .ds{margin-bottom:18px}
+  .dsl{font-family:'DM Mono',monospace;font-size:9px;color:var(--text-muted);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:9px}
+  .pbadge{display:flex;align-items:flex-start;gap:10px;background:var(--surface2);border-radius:10px;padding:12px}
+  .pbdot{width:10px;height:10px;border-radius:50%;flex-shrink:0;margin-top:3px}
+  .pbname{font-size:13px;font-weight:700}
+  .pbwhy{font-size:11px;color:var(--text-dim);margin-top:3px;line-height:1.5}
+  .pbrule{font-family:'DM Mono',monospace;font-size:9px;background:var(--surface3);border-radius:5px;padding:4px 7px;display:inline-block;margin-top:6px;color:var(--text-dim)}
+  .dmg{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+  .dmc{background:var(--surface2);border-radius:10px;padding:11px 8px;text-align:center}
+  .dmv{font-size:18px;font-weight:700}
+  .dmk{font-family:'DM Mono',monospace;font-size:8px;color:var(--text-dim);margin-top:3px}
+  .dmd{font-family:'DM Mono',monospace;font-size:8px;color:var(--text-muted);margin-top:2px;line-height:1.3}
+
+  /* INTERVENTION CARD */
+  .icard{background:var(--surface2);border-radius:10px;padding:13px;margin-bottom:8px}
+  .ihead{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  .iname{font-size:12px;font-weight:700}
+  .idesc{font-size:11px;color:var(--text-dim);line-height:1.55}
+
+  /* ──── INTERACTIVE OFFLOAD AREA ──── */
+  .oa{background:var(--surface2);border:1px solid var(--border);border-radius:10px;margin-bottom:8px;overflow:hidden}
+  .oah{display:flex;align-items:center;gap:8px;padding:12px 13px 10px;cursor:pointer;user-select:none}
+  .oaicon{font-size:15px}
+  .oatitle{font-size:12px;font-weight:700;flex:1}
+  .oacaret{font-family:'DM Mono',monospace;font-size:11px;color:var(--text-dim);transition:transform 0.2s}
+  .oa.exp .oacaret{transform:rotate(180deg)}
+  .oabody{display:none;padding:0 13px 13px}
+  .oa.exp .oabody{display:block}
+  .oaprompt{font-size:11px;color:var(--text-dim);line-height:1.6;margin-bottom:9px;padding:9px 11px;background:var(--surface3);border-radius:8px;border-left:2px solid var(--blue)}
+  .oata{width:100%;background:var(--surface3);border:1px solid var(--border2);border-radius:8px;padding:10px 11px;color:var(--text);font-family:'Syne',sans-serif;font-size:13px;line-height:1.6;resize:none;min-height:90px;outline:none;transition:border-color 0.2s}
+  .oata:focus{border-color:var(--blue)}
+  .oata::placeholder{color:var(--text-muted)}
+  .oasave{background:var(--blue-dim);color:var(--blue);border:1px solid rgba(160,200,245,0.2);border-radius:7px;padding:6px 13px;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.5px;cursor:pointer;margin-top:8px;transition:all 0.2s;display:inline-block}
+  .oasave:hover{background:rgba(160,200,245,0.18)}
+  .oanote{font-family:'DM Mono',monospace;font-size:10px;color:var(--text-dim);margin-top:9px;padding:8px 10px;background:var(--surface3);border-radius:7px;line-height:1.55;white-space:pre-wrap;display:none}
+  .oanote.has{border-left:2px solid var(--blue);display:block}
+
+  /* DETAIL ACTIONS */
+  .dacts{display:flex;gap:7px;margin-top:18px;flex-wrap:wrap}
+  .bact{background:var(--surface2);color:var(--text-dim);border:1px solid var(--border);border-radius:8px;padding:8px 13px;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.3px;cursor:pointer;transition:all 0.18s}
+  .bact:hover{border-color:var(--border2);color:var(--text)}
+  .bact.g{background:var(--accent-dim);color:var(--accent);border-color:rgba(200,245,160,0.2)}
+  .bact.r{background:var(--danger-dim);color:var(--danger);border-color:rgba(245,160,160,0.2);margin-left:auto}
+
+  /* INSIGHTS */
+  .ic{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:11px}
+  .ict{font-size:13px;font-weight:700;margin-bottom:4px}
+  .icd{font-size:11px;color:var(--text-dim);line-height:1.65}
+  .ibv{font-family:'DM Mono',monospace;font-size:30px;font-weight:500;margin:8px 0 3px}
+  .pb{height:7px;background:var(--surface2);border-radius:4px;margin-top:9px;overflow:hidden}
+  .pbf{height:100%;border-radius:4px;transition:width 0.6s}
+  .er{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);font-size:11px}
+  .er:last-child{border-bottom:none}
+  .erl{color:var(--text-dim);display:flex;align-items:center;gap:6px}
+  .erdot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+  .erv{font-family:'DM Mono',monospace;font-size:10px}
+  .fbox{background:var(--surface2);border-radius:8px;padding:11px 13px;margin-top:10px;font-family:'DM Mono',monospace;font-size:11px;color:var(--blue);line-height:1.7}
+  .hr{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
+  .hr:last-child{border-bottom:none}
+  .hbadge{flex-shrink:0;width:36px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:'DM Mono',monospace;font-size:9px;font-weight:600}
+  .hname{font-size:12px;font-weight:700;margin-bottom:2px}
+  .hrule{font-family:'DM Mono',monospace;font-size:9px;color:var(--text-dim);background:var(--surface2);padding:3px 6px;border-radius:4px;display:inline-block;margin-bottom:3px}
+  .hdesc{font-size:11px;color:var(--text-dim);line-height:1.5}
+  .empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:56px 0;gap:10px}
+  .ei{font-size:32px;opacity:0.35}
+  .et{font-family:'DM Mono',monospace;font-size:11px;color:var(--text-muted)}
+
+  @keyframes su{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <div class="header-top">
+      <div class="wordmark">flow<span>.</span></div>
+      <div class="ins-pill" onclick="switchTab('insights')">↗ INSIGHTS</div>
+    </div>
+    <div class="dateline" id="dateline"></div>
+  </div>
+  <div class="mstrip" id="mstrip"></div>
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('active')" id="tab-active">Active</div>
+    <div class="tab" onclick="switchTab('done')" id="tab-done">Completed</div>
+    <div class="tab" onclick="switchTab('insights')" id="tab-insights">Insights</div>
+  </div>
+  <div class="scroll" id="scroll"></div>
+  <button class="fab" onclick="openAdd()" id="fab">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    Add Task
+  </button>
+</div>
+
+<!-- ADD MODAL -->
+<div class="ov" id="addOv" onclick="bgClose(event,'addOv')">
+  <div class="modal">
+    <div class="mhandle"></div>
+    <div class="mtitle">New Task</div>
+    <div class="msub">Minimal input. Just what's needed.</div>
+    <div class="fg"><label class="fl">What needs to be done?</label><input class="fi" id="fTitle" placeholder="e.g. Submit EDA report…" type="text"/></div>
+    <div class="fg"><label class="fl">Deadline</label><input class="fi" id="fDL" type="datetime-local"/></div>
+    <div class="fg"><label class="fl">When would you <em>ideally</em> like to begin?</label><input class="fi" id="fIS" type="datetime-local"/></div>
+    <div class="fg">
+      <label class="fl">Expected effort &nbsp;<span id="efL" style="color:var(--accent)">3</span>/5</label>
+      <div class="sr"><input type="range" min="1" max="5" value="3" id="efR" oninput="efL.textContent=efV.textContent=this.value"/><span class="sv" id="efV">3</span></div>
+    </div>
+    <div class="fg">
+      <label class="fl">Importance &nbsp;<span id="imL" style="color:var(--accent)">3</span>/5</label>
+      <div class="sr"><input type="range" min="1" max="5" value="3" id="imR" oninput="imL.textContent=imV.textContent=this.value"/><span class="sv" id="imV">3</span></div>
+    </div>
+    <div class="fg">
+      <label class="fl">When do you work best?</label>
+      <div class="sg" id="todSel">
+        <div class="so" data-v="morning" onclick="selOpt(this,'todSel')">🌅 Morning</div>
+        <div class="so on" data-v="evening" onclick="selOpt(this,'todSel')">🌆 Evening</div>
+        <div class="so" data-v="afternoon" onclick="selOpt(this,'todSel')">☀️ Afternoon</div>
+        <div class="so" data-v="latenight" onclick="selOpt(this,'todSel')">🌙 Late Night</div>
+      </div>
+    </div>
+    <button class="btn-main" onclick="addTask()">Add to Flow</button>
+  </div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="ov" id="detOv" onclick="bgClose(event,'detOv')">
+  <div class="modal" id="detContent"></div>
+</div>
+
+<script>
+// ── STATE ──
+let tasks = JSON.parse(localStorage.getItem('flow_v3') || '[]');
+let currentTab = 'active';
+function save(){ localStorage.setItem('flow_v3', JSON.stringify(tasks)); }
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+
+// ── TIME ──
+function timeLeft(dl){
+  const h = (new Date(dl) - Date.now()) / 3600000;
+  if(h<0)  return {label:'Overdue',   zone:'pressure', pct:97};
+  if(h<24) return {label:`${Math.ceil(h)}h left`, zone:'pressure', pct:88+8*(1-h/24)};
+  if(h<72) return {label:`${Math.round(h/24)}d left`, zone:'moderate', pct:52+15*(1-h/72)};
+  const d=Math.round(h/24);
+  return {label:`${d}d left`, zone:'safe', pct:Math.max(5,Math.min(38,350/d))};
+}
+
+// ── METRICS (paper formulas) ──
+function computeMetrics(t){
+  const a=t.createdAt, dl=new Date(t.deadline).getTime(), w=dl-a;
+  if(w<=0) return null;
+  const N=ts=>(ts-a)/w;
+  const T_i = t.intendedStart ? N(new Date(t.intendedStart).getTime()) : null;
+  const T_s = t.startedAt    ? N(t.startedAt) : null;
+  const T_c = t.completedAt  ? N(t.completedAt) : null;
+  const ID  = (T_s!==null && T_i!==null) ? +(T_s-T_i).toFixed(3) : null;
+  const DPR = T_s!==null ? +T_s.toFixed(3) : null;
+  const EC  = (T_c!==null && T_s!==null && T_s<1) ? +((T_c-T_s)/(1-T_s)).toFixed(3) : null;
+  // Rumination = effort proxy (high effort = more mental load) + postpone count
+  const R = Math.min(6,(t.effort>=4?2:1)+(t.postponeCount||0));
+  return {ID,DPR,EC,R,T_i,T_s,T_c};
+}
+
+// ── CLASSIFY (rule engine, page 12-13) ──
+// Priority order: Rumination → DPR → ID → OK
+function classify(t,m){
+  if(!m) return {key:'ok',why:'No timeline data yet — task not started.',rule:'(awaiting data)'};
+  if(m.R>=4)
+    return {key:'rum',
+      why:`Rumination score is ${m.R}/6 (threshold ≥ 4). Effort level (${t.effort}/5) + postponements (${t.postponeCount||0}) combine to suggest anxiety-driven cognitive looping without action.`,
+      rule:'IF R ≥ 4 → Rumination Loop'};
+  if(m.DPR!==null && m.DPR>0.70)
+    return {key:'dpr',
+      why:`DPR is ${m.DPR} (threshold > 0.70). You initiated the task when ${Math.round(m.DPR*100)}% of the available window had already elapsed — indicating deadline-driven behavior.`,
+      rule:'IF DPR > 0.70 → Deadline Pressure'};
+  if(m.ID!==null && m.ID>0.25)
+    return {key:'id',
+      why:`Initiation Delay is ${m.ID} (threshold > 0.25). You started ${Math.round(m.ID*100)}% of the task window later than your intended start — gap between plan and action.`,
+      rule:'IF ID > 0.25 → Initiation Delay'};
+  return {key:'ok',
+    why:m.T_s!==null
+      ?`All metrics within healthy range. DPR=${m.DPR??'—'}, ID=${m.ID??'—'}, R=${m.R}.`
+      :`Task not yet started — no delay metrics available yet.`,
+    rule:'No threshold exceeded → On Track'};
+}
+
+const PM = {
+  ok: {label:'On Track',         color:'var(--accent)', bdim:'var(--accent-dim)'},
+  id: {label:'Initiation Delay', color:'var(--warn)',   bdim:'var(--warn-dim)'},
+  dpr:{label:'Deadline Pressure',color:'var(--danger)', bdim:'var(--danger-dim)'},
+  rum:{label:'Rumination Loop',  color:'var(--blue)',   bdim:'var(--blue-dim)'},
+};
+
+// ── INTERVENTIONS ──
+function getInts(key){
+  const bank = {
+    id:[
+      {icon:'⚡',name:'Micro-Start Prompt',
+       desc:'Open the file for 2 minutes. Write just the first sentence. Resistance fades on contact with the task.',
+       interactive:false},
+      {icon:'🎯',name:'Tiny Commitment',
+       desc:'Commit to 10 minutes only. No expectation of finishing. Starting rewires avoidance.',
+       interactive:false},
+    ],
+    dpr:[
+      {icon:'📍',name:'Soft Checkpoint',
+       desc:'How about reviewing 20% of this task today? A small step now shrinks the pressure zone later.',
+       interactive:false},
+      {icon:'🗓️',name:'Earlier Preview',
+       desc:'Draft something 24h before the deadline. Gives you review time and reduces last-minute compression.',
+       interactive:false},
+    ],
+    rum:[
+      {icon:'📝',name:'Mental Offload',
+       desc:'This is a space for YOU to write. Type anything that feels heavy, unclear, or blocking about this task. Getting it out of your head reduces its cognitive weight.',
+       interactive:true, key:'offload',
+       placeholder:'What feels hard about this task?\nWhat are you unsure about?\nWhat are you avoiding, and why?\n\nJust write freely — no one else sees this…'},
+      {icon:'🔍',name:'Uncertainty Scan',
+       desc:'This is YOUR writing space. Identify the single most uncertain thing about this task. Write it here, then address only that one thing first.',
+       interactive:true, key:'uncertainty',
+       placeholder:'The thing I am most uncertain about is…\n\nOnce I clarify this, the rest will feel more manageable because…'},
+    ],
+    ok:[
+      {icon:'✅',name:'On Track',
+       desc:"You're engaging well. Keep your natural rhythm — no forced intervention needed.",
+       interactive:false},
+    ],
+  };
+  return bank[key]||bank.ok;
+}
+
+// ── SHANNON ENTROPY H = -Σ pᵢ ln(pᵢ) ──
+function entropy(counts){
+  const tot=Object.values(counts).reduce((a,b)=>a+b,0);
+  if(!tot) return 0;
+  return -Object.values(counts).reduce((a,n)=>{const p=n/tot;return a+(p>0?p*Math.log(p):0);},0);
+}
+
+// ── RENDER ──
+function tlHTML(t){
+  const tl=timeLeft(t.deadline);
+  const pct=Math.min(97,tl.pct);
+  return `<div class="tlw">
+    <div class="tll"><span>ASSIGNED</span><span>${tl.label.toUpperCase()}</span></div>
+    <div class="tlt"><div class="tlf ${tl.zone}" style="width:${pct}%"><div class="tld ${tl.zone}"></div></div></div>
+  </div>`;
+}
+
+function nudgeHTML(t){
+  if(t.done) return '';
+  const m=computeMetrics(t); const {key}=classify(t,m);
+  if(key==='ok') return '';
+  const n={
+    id: {icon:'⚡',col:'var(--warn)',  type:'INITIATION NUDGE',  txt:"You planned to start earlier. How about opening this task for just 2 minutes right now?"},
+    dpr:{icon:'📍',col:'var(--danger)',type:'DEADLINE AWARENESS', txt:"You're starting late in the task window. A soft checkpoint today reduces deadline panic."},
+    rum:{icon:'🧠',col:'var(--blue)', type:'MENTAL OFFLOAD',     txt:"Tap the task → open the writing space → write what feels unclear. Naming it reduces anxiety."},
+  }[key];
+  return `<div class="nudge"><div class="nhead"><span style="font-size:13px">${n.icon}</span><span class="ntype" style="color:${n.col}">${n.type}</span></div><div class="ntext">${n.txt}</div></div>`;
+}
+
+function cardHTML(t){
+  const m=computeMetrics(t),pat=classify(t,m),tl=timeLeft(t.deadline);
+  const imp='●'.repeat(t.importance)+'○'.repeat(5-t.importance);
+  const dlc=tl.zone==='pressure'?'bdl soon':tl.zone==='moderate'?'bdl':'bdl safe';
+  return `<div class="tcard p${pat.key} ${t.done?'done':''}" onclick="openDetail('${t.id}')">
+    <div class="ttop">
+      <div class="ttitle">${t.title}</div>
+      <div class="tcheck ${t.done?'on':''}" onclick="event.stopPropagation();toggleDone('${t.id}')">
+        <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+    </div>
+    <div class="tmeta">
+      <span class="b ${dlc}">${tl.label.toUpperCase()}</span>
+      <span class="b bimp">IMP ${imp}</span>
+      <span class="b beff">EFFORT ${t.effort}/5</span>
+      ${t.startedAt?'<span class="b bst">● STARTED</span>':''}
+    </div>
+    ${!t.done?tlHTML(t):''}
+    ${nudgeHTML(t)}
+  </div>`;
+}
+
+// ── DETAIL MODAL ──
+function openDetail(id){
+  const t=tasks.find(x=>x.id===id); if(!t) return;
+  const m=computeMetrics(t), pat=classify(t,m), pm=PM[pat.key];
+  const ints=getInts(pat.key);
+
+  const intCards=ints.map(iv=>{
+    if(iv.interactive){
+      const saved=(t.offloadNotes&&t.offloadNotes[iv.key])||'';
+      return `<div class="oa ${saved?'exp':''}" id="oa-${t.id}-${iv.key}">
+        <div class="oah" onclick="togOA('${t.id}','${iv.key}')">
+          <span class="oaicon">${iv.icon}</span>
+          <span class="oatitle">${iv.name}</span>
+          <span class="oacaret">▾</span>
+        </div>
+        <div class="oabody">
+          <div class="oaprompt">${iv.desc}</div>
+          <textarea class="oata" id="ot-${t.id}-${iv.key}" placeholder="${iv.placeholder}" rows="5">${saved}</textarea>
+          <button class="oasave" onclick="saveOA('${t.id}','${iv.key}',this)">Save Note</button>
+          <div class="oanote ${saved?'has':''}" id="on-${t.id}-${iv.key}">${saved?'✓ Saved: '+saved.slice(0,80)+(saved.length>80?'…':''):''}</div>
+        </div>
+      </div>`;
+    }
+    return `<div class="icard"><div class="ihead"><span class="oaicon">${iv.icon}</span><span class="iname">${iv.name}</span></div><div class="idesc">${iv.desc}</div></div>`;
+  }).join('');
+
+  document.getElementById('detContent').innerHTML = `
+    <div class="mhandle"></div>
+    <div class="dtitle">${t.title}</div>
+
+    <div class="ds">
+      <div class="dsl">Behavioral Pattern — Why it's classified this way</div>
+      <div class="pbadge">
+        <div class="pbdot" style="background:${pm.color}"></div>
+        <div>
+          <div class="pbname" style="color:${pm.color}">${pm.label}</div>
+          <div class="pbwhy">${pat.why}</div>
+          <div class="pbrule">${pat.rule}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ds">
+      <div class="dsl">Derived Temporal Metrics (from paper)</div>
+      <div class="dmg">
+        <div class="dmc">
+          <div class="dmv ${m&&m.ID!==null&&m.ID>0.25?'warn':'good'}">${m&&m.ID!==null?m.ID:'—'}</div>
+          <div class="dmk" style="color:var(--warn)">ID</div>
+          <div class="dmd">T_s − T_i<br>threshold 0.25</div>
+        </div>
+        <div class="dmc">
+          <div class="dmv ${m&&m.DPR!==null&&m.DPR>0.7?'bad':m&&m.DPR>0.4?'warn':'good'}">${m&&m.DPR!==null?m.DPR:'—'}</div>
+          <div class="dmk" style="color:var(--danger)">DPR</div>
+          <div class="dmd">T_s / window<br>threshold 0.70</div>
+        </div>
+        <div class="dmc">
+          <div class="dmv blue">${m?m.R:'—'}</div>
+          <div class="dmk" style="color:var(--blue)">R</div>
+          <div class="dmd">effort + postpone<br>threshold 4</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ds">
+      <div class="dsl">Adaptive Interventions ${pat.key==='rum'?'— tap to open your writing space':''}</div>
+      ${intCards}
+    </div>
+
+    <div class="ds">
+      <div class="dsl">Timeline Position</div>
+      ${tlHTML(t)}
+    </div>
+
+    <div class="dacts">
+      ${!t.startedAt&&!t.done?`<button class="bact g" onclick="markStarted('${t.id}')">▶ Mark Started</button>`:''}
+      ${!t.done?`<button class="bact" onclick="postpone('${t.id}')">⟳ Postpone +1</button>`:''}
+      <button class="bact r" onclick="delTask('${t.id}')">✕ Delete</button>
+    </div>`;
+
+  document.getElementById('detOv').classList.add('open');
+}
+
+function togOA(tid,key){
+  const el=document.getElementById(`oa-${tid}-${key}`);
+  if(el) el.classList.toggle('exp');
+}
+function saveOA(tid,key,btn){
+  const t=tasks.find(x=>x.id===tid); if(!t) return;
+  const val=(document.getElementById(`ot-${tid}-${key}`)||{}).value||'';
+  if(!t.offloadNotes) t.offloadNotes={};
+  t.offloadNotes[key]=val; save();
+  const n=document.getElementById(`on-${tid}-${key}`);
+  if(n){ n.textContent='✓ Saved: '+val.slice(0,80)+(val.length>80?'…':''); n.className='oanote has'; }
+  btn.textContent='✓ Saved'; btn.style.background='rgba(200,245,160,0.15)'; btn.style.color='var(--accent)';
+  setTimeout(()=>{ btn.textContent='Save Note'; btn.style.background=''; btn.style.color=''; },1600);
+}
+
+// ── INSIGHTS ──
+function renderInsights(){
+  const done=tasks.filter(t=>t.done), active=tasks.filter(t=>!t.done);
+  const cts={ok:0,id:0,dpr:0,rum:0};
+  active.forEach(t=>{ const m=computeMetrics(t); cts[classify(t,m).key]++; });
+  const H=entropy(cts), Hmax=Math.log(4);
+  const started=tasks.filter(t=>t.startedAt);
+  const avgDPR=started.length ? started.reduce((a,t)=>{ const m=computeMetrics(t); return a+(m&&m.DPR!==null?m.DPR:0); },0)/started.length : null;
+  const tot=active.length||1;
+
+  return `
+  <div class="slabel">Overview</div>
+  <div class="ic">
+    <div class="ict">Completion Rate</div>
+    <div class="ibv good">${tasks.length?Math.round(done.length/tasks.length*100):0}%</div>
+    <div class="icd">${done.length} of ${tasks.length} tasks completed.</div>
+    <div class="pb"><div class="pbf" style="width:${tasks.length?done.length/tasks.length*100:0}%;background:var(--accent)"></div></div>
+  </div>
+
+  <div class="slabel">Delay Pattern Distribution</div>
+  <div class="ic">
+    <div class="icd" style="margin-bottom:12px">Active tasks classified by the rule-based engine. Tap any task card to see the exact reason for its classification.</div>
+    ${[{k:'rum',c:'var(--blue)'},{k:'dpr',c:'var(--danger)'},{k:'id',c:'var(--warn)'},{k:'ok',c:'var(--accent)'}].map(p=>`
+      <div style="margin-bottom:11px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px">
+          <span style="font-size:11px;color:var(--text-dim);display:flex;align-items:center;gap:7px">
+            <span style="width:7px;height:7px;border-radius:50%;background:${p.c};display:inline-block"></span>${PM[p.k].label}
+          </span>
+          <span style="font-family:'DM Mono',monospace;font-size:10px;color:${p.c}">${cts[p.k]} task${cts[p.k]!==1?'s':''}</span>
+        </div>
+        <div class="pb"><div class="pbf" style="width:${Math.round(cts[p.k]/tot*100)}%;background:${p.c}"></div></div>
+      </div>`).join('')}
+  </div>
+
+  <div class="slabel">How Patterns Are Classified</div>
+  <div class="ic">
+    <div class="icd" style="margin-bottom:12px">The rule engine checks thresholds in this order. First match wins. All values are normalized to [0,1].</div>
+    ${[
+      {k:'rum',rule:'IF R ≥ 4',    desc:'R = effort_proxy + postpone_count. R≥4 signals repeated cognitive engagement without action — anxiety-driven loop.'},
+      {k:'dpr',rule:'IF DPR > 0.70',desc:'DPR = T_start ÷ task_window. Above 0.70 means you started after 70% of your time had already passed.'},
+      {k:'id', rule:'IF ID > 0.25', desc:'ID = T_start − T_intended (normalized). Above 0.25 means you started 25%+ of the window later than you planned.'},
+      {k:'ok', rule:'else',         desc:'No threshold exceeded. Either not started yet (no T_start data) or all metrics are within a healthy range.'},
+    ].map(p=>`<div class="hr">
+      <div class="hbadge" style="background:${PM[p.k].bdim};color:${PM[p.k].color}">${p.k.toUpperCase()}</div>
+      <div>
+        <div class="hname" style="color:${PM[p.k].color}">${PM[p.k].label}</div>
+        <div class="hrule">${p.rule}</div>
+        <div class="hdesc">${p.desc}</div>
+      </div>
+    </div>`).join('')}
+  </div>
+
+  <div class="slabel">Behavioral Entropy H</div>
+  <div class="ic">
+    <div class="ict">Shannon Entropy</div>
+    <div class="ibv blue">${H.toFixed(4)}</div>
+    <div class="icd">Your paper found H = 1.385 across 78 students — near the theoretical maximum of ln(4) ≈ 1.386, showing almost equal spread across all four delay types.</div>
+    <div class="fbox">H = −Σ pᵢ × ln(pᵢ)
+where pᵢ = tasks_in_pattern_i ÷ total_active_tasks
+
+H = 0.000 → all tasks in same pattern (no diversity)
+H = ${Hmax.toFixed(3)} → tasks perfectly spread across all 4 (max)</div>
+    <div style="margin-top:12px">
+      ${Object.entries(cts).map(([k,n])=>{
+        const p=n/(active.length||1);
+        const contrib=p>0?(-(p*Math.log(p))).toFixed(4):'0.0000';
+        return `<div class="er">
+          <span class="erl"><span class="erdot" style="background:${PM[k].color}"></span>${PM[k].label}</span>
+          <span class="erv" style="color:${PM[k].color}">p=${p.toFixed(2)} → ${contrib}</span>
+        </div>`;
+      }).join('')}
+      <div class="er" style="border-top:1px solid var(--border2);margin-top:3px;padding-top:7px">
+        <span style="font-size:11px;font-weight:700">Total H</span>
+        <span class="erv" style="color:var(--blue)">${H.toFixed(4)} / ${Hmax.toFixed(3)} max</span>
+      </div>
+    </div>
+    <div class="pb" style="margin-top:10px"><div class="pbf" style="width:${Math.min(100,H/Hmax*100).toFixed(1)}%;background:var(--blue)"></div></div>
+  </div>
+
+  ${avgDPR!==null?`
+  <div class="slabel">Average DPR</div>
+  <div class="ic">
+    <div class="ict">Avg Deadline Pressure Ratio</div>
+    <div class="ibv ${avgDPR>0.7?'bad':avgDPR>0.4?'warn':'good'}">${avgDPR.toFixed(3)}</div>
+    <div class="icd">Across ${started.length} started task(s). DPR > 0.70 = deadline reliance. Your paper's cohort showed this as the most common procrastination signal.</div>
+    <div class="pb"><div class="pbf" style="width:${Math.min(100,avgDPR*100)}%;background:${avgDPR>0.7?'var(--danger)':avgDPR>0.4?'var(--warn)':'var(--accent)'}"></div></div>
+  </div>`:''}
+  `;
+}
+
+// ── MAIN RENDER ──
+function renderMetrics(){
+  const active=tasks.filter(t=>!t.done), started=tasks.filter(t=>t.startedAt);
+  const cts={ok:0,id:0,dpr:0,rum:0};
+  active.forEach(t=>{ const m=computeMetrics(t); cts[classify(t,m).key]++; });
+  const H=entropy(cts);
+  const avgR=tasks.length?(tasks.reduce((a,t)=>a+(t.postponeCount||0),0)/tasks.length):0;
+  document.getElementById('mstrip').innerHTML=`
+    <div class="mc"><div class="ml">Active</div><div class="mv ${active.length>5?'warn':'good'}">${active.length}</div><div class="ms">tasks</div></div>
+    <div class="mc"><div class="ml">Entropy H</div><div class="mv blue">${tasks.length?H.toFixed(2):'—'}</div><div class="ms">diversity</div></div>
+    <div class="mc"><div class="ml">Avg R</div><div class="mv ${avgR>1.5?'bad':avgR>0.8?'warn':'good'}">${avgR.toFixed(1)}</div><div class="ms">rumination</div></div>
+    <div class="mc"><div class="ml">Started</div><div class="mv good">${started.length}</div><div class="ms">initiated</div></div>`;
+}
+
+function render(){
+  document.getElementById('dateline').textContent =
+    new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'}).toUpperCase();
+  renderMetrics();
+  const area=document.getElementById('scroll'), fab=document.getElementById('fab');
+  if(currentTab==='insights'){ area.innerHTML=renderInsights(); fab.style.display='none'; return; }
+  fab.style.display='flex';
+  const list=tasks.filter(t=>currentTab==='done'?t.done:!t.done);
+  if(!list.length){
+    area.innerHTML=`<div class="empty"><div class="ei">${currentTab==='done'?'✓':'○'}</div><div class="et">${currentTab==='done'?'No completed tasks yet':'No active tasks — add one'}</div></div>`;
+    return;
+  }
+  if(currentTab==='active'){
+    const p=list.filter(t=>timeLeft(t.deadline).zone==='pressure');
+    const m=list.filter(t=>timeLeft(t.deadline).zone==='moderate');
+    const s=list.filter(t=>timeLeft(t.deadline).zone==='safe');
+    let h='';
+    if(p.length) h+=`<div class="slabel">Needs Attention</div>`+p.map(cardHTML).join('');
+    if(m.length) h+=`<div class="slabel">This Week</div>`+m.map(cardHTML).join('');
+    if(s.length) h+=`<div class="slabel">Planned Ahead</div>`+s.map(cardHTML).join('');
+    area.innerHTML=h;
+  } else {
+    area.innerHTML=`<div class="slabel">Completed</div>`+list.map(cardHTML).join('');
+  }
+}
+
+// ── ACTIONS ──
+function addTask(){
+  const title=document.getElementById('fTitle').value.trim();
+  const dl=document.getElementById('fDL').value;
+  if(!title||!dl){ alert('Task name and deadline are required.'); return; }
+  const tod=(document.querySelector('#todSel .on')||{}).dataset;
+  tasks.unshift({id:uid(),title,deadline:dl,
+    intendedStart:document.getElementById('fIS').value||null,
+    effort:+document.getElementById('efR').value,
+    importance:+document.getElementById('imR').value,
+    timeOfDay:tod?tod.v:'evening',
+    createdAt:Date.now(),startedAt:null,completedAt:null,
+    done:false,postponeCount:0,offloadNotes:{}});
+  save();
+  document.getElementById('addOv').classList.remove('open');
+  resetForm(); currentTab='active'; updateTabs(); render();
+}
+function toggleDone(id){
+  const t=tasks.find(x=>x.id===id); if(!t) return;
+  t.done=!t.done; t.completedAt=t.done?Date.now():null;
+  save(); render();
+}
+function markStarted(id){
+  const t=tasks.find(x=>x.id===id); if(!t) return;
+  t.startedAt=Date.now(); save(); openDetail(id); render();
+}
+function postpone(id){
+  const t=tasks.find(x=>x.id===id); if(!t) return;
+  t.postponeCount=(t.postponeCount||0)+1; save(); openDetail(id); render();
+}
+function delTask(id){
+  tasks=tasks.filter(x=>x.id!==id); save();
+  document.getElementById('detOv').classList.remove('open'); render();
+}
+function bgClose(e,id){ if(e.target.id===id) document.getElementById(id).classList.remove('open'); }
+function openAdd(){
+  const d3=new Date(Date.now()+3*86400000), d1=new Date(Date.now()+86400000);
+  document.getElementById('fDL').value=d3.toISOString().slice(0,16);
+  document.getElementById('fIS').value=d1.toISOString().slice(0,16);
+  document.getElementById('addOv').classList.add('open');
+}
+function resetForm(){
+  ['fTitle','fDL','fIS'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('efR').value=3; document.getElementById('imR').value=3;
+  ['efL','efV','imL','imV'].forEach(id=>document.getElementById(id).textContent='3');
+}
+function selOpt(el,g){ document.querySelectorAll(`#${g} .so`).forEach(o=>o.classList.remove('on')); el.classList.add('on'); }
+function switchTab(t){ currentTab=t; updateTabs(); render(); }
+function updateTabs(){ ['active','done','insights'].forEach(t=>document.getElementById(`tab-${t}`)?.classList.toggle('active',t===currentTab)); }
+
+render();
+setInterval(render,60000);
+</script>
+</body>
+</html>
